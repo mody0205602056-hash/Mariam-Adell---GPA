@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#8b5cf6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="GPA Marioma" />
+  <link id="pwaManifestLink" rel="manifest" />
+  <title>GPA Marioma</title>
+  <!-- Google Fonts: Fredoka (playful English) + Cairo (crisp Arabic) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Fredoka', 'Cairo', 'system-ui', 'sans-serif'],
+            arabic: ['Cairo', 'Fredoka', 'system-ui', 'sans-serif']
+          },
+          colors: {
+            canvas: '#0d0b14',
+            card: '#171324',
+            lavender: {
+              DEFAULT: '#a78bfa',
+              soft: '#c4b5fd',
+              glow: '#8b5cf6'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    html, body {
+      background-color: #0d0b14;
+      color: #f5f3ff;
+      font-family: 'Fredoka', 'Cairo', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    .font-arabic {
+      font-family: 'Cairo', 'Fredoka', system-ui, sans-serif;
+    }
+
+    /* Custom subtle lavender scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2e254a;
+      border-radius: 999px;
+    }
+
+    /* Cozy plum/slate card surface */
+    .surface-card {
+      background: linear-gradient(165deg, rgba(28, 22, 46, 0.96) 0%, rgba(19, 15, 33, 0.98) 100%);
+      border: 1px solid rgba(167, 139, 250, 0.22);
+      box-shadow: 0 14px 34px -16px rgba(139, 92, 246, 0.34);
+    }
+
+    .surface-card:hover {
+      border-color: rgba(196, 181, 253, 0.45);
+    }
+
+    /* Primary lavender-violet gradient */
+    .cta-gradient {
+      background: linear-gradient(135deg, #a78bfa 0%, #8b5cf6 52%, #7c3aed 100%);
+      box-shadow: 0 16px 36px -10px rgba(139, 92, 246, 0.55);
+    }
+
+    /* Ambient welcome screen glow */
+    .welcome-canvas {
+      background:
+        radial-gradient(circle at 86% 10%, rgba(167, 139, 250, 0.24), transparent 44%),
+        radial-gradient(circle at 12% 86%, rgba(244, 114, 182, 0.14), transparent 46%),
+        radial-gradient(circle at 50% 45%, rgba(124, 58, 237, 0.12), transparent 55%),
+        #0d0b14;
+    }
+
+    .modal-backdrop {
+      background: rgba(9, 7, 16, 0.85);
+      backdrop-filter: blur(8px);
+    }
+
+    @keyframes cueFloatUp {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .animate-download-cue {
+      animation: cueFloatUp 1.35s ease-in-out infinite;
+    }
+
+    @keyframes viewEnter {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-view {
+      animation: viewEnter 0.25s ease-out both;
+    }
+  </style>
+</head>
+<body class="bg-[#0d0b14] text-violet-50 min-h-screen flex justify-center">
+  <!-- Mobile-first centered app frame -->
+  <div class="w-full max-w-[480px] min-h-screen bg-[#0d0b14] border-x border-violet-950/70 shadow-2xl relative flex flex-col">
+
+    <!-- Toast notification (never uses alert/confirm) -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[120] pointer-events-none opacity-0 transition-opacity duration-200 w-[90%] max-w-[420px]">
+      <div id="toastText" class="px-4 py-2.5 rounded-2xl bg-[#1e1833] border border-violet-400/55 text-violet-50 text-xs font-semibold text-center shadow-2xl font-arabic"></div>
+    </div>
+
+    <!-- Hidden JSON file input for Import -->
+    <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" onchange="handleImportFile(event)" />
+
+    <!-- ==================== SCREEN 1: WELCOME ==================== -->
+    <section id="welcomeScreen" class="welcome-canvas animate-view flex-1 flex flex-col justify-between px-5 pt-6 pb-8">
+      <!-- Top Bar: Top-left "Welcome Marioma 💙" badge + Top-right Download button & cue -->
+      <div class="flex items-start justify-between mb-2">
+        <div class="pt-1.5">
+          <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-violet-500/20 border border-violet-300/45 text-sm sm:text-base font-extrabold tracking-wide text-violet-100 shadow-[0_8px_22px_rgba(139,92,246,0.3)]">
+            Welcome Marioma 💙
+          </span>
+        </div>
+        <div class="flex flex-col items-end">
+          <button
+            type="button"
+            onclick="downloadAppFile()"
+            title="Download Mariam GPA Application"
+            aria-label="Download Mariam GPA Application"
+            class="w-12 h-12 rounded-full bg-[#1e1833] border border-violet-300/65 hover:border-violet-200 text-violet-50 flex items-center justify-center shadow-[0_10px_26px_rgba(139,92,246,0.4)] transition active:scale-95 cursor-pointer"
+          >
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12" />
+              <path d="m7 10 5 5 5-5" />
+              <path d="M5 21h14" />
+            </svg>
+          </button>
+          <div class="animate-download-cue flex flex-col items-center mt-1 select-none pointer-events-none">
+            <svg class="w-5 h-5 text-violet-200 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20V5" />
+              <path d="m6 11 6-6 6 6" />
+            </svg>
+            <span class="px-4 py-1.5 rounded-full bg-gradient-to-r from-violet-500 via-purple-500 to-fuchsia-500 text-white text-xs font-extrabold tracking-wide uppercase shadow-[0_10px_24px_rgba(139,92,246,0.55)] border border-violet-200/35">
+              Download Now
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hero Greeting -->
+      <div class="flex flex-col items-center text-center mt-1">
+        <div class="w-20 h-20 rounded-[28px] cta-gradient flex items-center justify-center text-4xl border border-violet-200/40 mb-4">
+          💜
+        </div>
+        <span class="px-4 py-1 rounded-full bg-violet-500/15 border border-violet-400/40 text-xs font-bold tracking-[0.1em] uppercase text-violet-200 mb-2.5">
+          Mariam GPA Application
+        </span>
+        <h1 class="font-arabic text-[34px] font-extrabold text-white leading-tight" dir="rtl">
+          أشطررر مريومههه 😂💜
+        </h1>
+        <p class="font-arabic text-xs sm:text-sm text-violet-200/75 mt-1.5 max-w-[320px]">
+          مساحتك الخاصة لمتابعة الـ GPA وكل ترم خطوة بخطوة ✨
+        </p>
+      </div>
+
+      <!-- Warm "Notes for Mariam" Card (Ready for Ahmed to customize) -->
+      <div class="surface-card rounded-[26px] p-4 my-5 space-y-2.5">
+        <div class="flex items-center justify-between px-1 mb-1">
+          <span class="text-xs font-bold tracking-[0.08em] uppercase text-violet-300">Notes for Mariam 💌</span>
+          <span class="font-arabic px-3 py-1 rounded-full bg-violet-500/20 border border-violet-300/45 text-xs font-extrabold text-violet-100">
+            من أحمد 💜
+          </span>
+        </div>
+
+        <div class="font-arabic rounded-2xl bg-[#0d0b14]/80 border border-violet-400/15 px-3.5 py-2.5 text-right text-xs sm:text-[13px] font-semibold text-violet-50 leading-relaxed" dir="rtl">
+          فخور بيكي جداً وبكل خطوة بتاخديها، حتى لو الخطوات صغيرة — وان شاء الله متبقيش هاف لود عشان عارفك خايفه من الموضوع ده 😂
+        </div>
+        <div class="font-arabic rounded-2xl bg-[#0d0b14]/80 border border-violet-400/15 px-3.5 py-2.5 text-right text-xs sm:text-[13px] font-semibold text-violet-50 leading-relaxed" dir="rtl">
+          خليكي واثقة في نفسك دايماً، خطوتك النهاردة هي اللي هتبني نجاحك الكبير بكرة، وأنا دايماً معاكي اكيد وهساعدك💜💜
+        </div>
+        <div class="font-arabic rounded-2xl bg-[#0d0b14]/80 border border-violet-400/15 px-3.5 py-2.5 text-right text-xs sm:text-[13px] font-semibold text-violet-50 leading-relaxed" dir="rtl">
+          مبسوط اوي اني عرفتك يمريم بجد ديما بحسك اختي جدا ولو فيه حاجه ندمنان عليها هيكون اننا مكناش صحاب من زمان💜💜
+        </div>
+        <div class="font-arabic rounded-2xl bg-[#0d0b14]/80 border border-violet-400/15 px-3.5 py-2.5 text-right text-xs sm:text-[13px] font-semibold text-violet-50 leading-relaxed" dir="rtl">
+          ربنا يوفقك دايماً وتوصلي لكل اللي نفسك فيه واشوفك مبسوطه ديما في حياتك💜😍
+        </div>
+        <div class="font-arabic rounded-2xl bg-[#0d0b14]/80 border border-violet-400/15 px-3.5 py-2.5 text-right text-xs sm:text-[13px] font-semibold text-violet-50 leading-relaxed" dir="rtl">
+          وان شاء الله متبقيش هاف لود وانا متاكد انك هتعديه ولله ثقي فيا 😂
+        </div>
+      </div>
+
+      <!-- Primary CTA & Signature -->
+      <div class="space-y-3">
+        <button
+          type="button"
+          onclick="openDashboard()"
+          class="w-full py-4 rounded-2xl cta-gradient text-white font-bold text-base tracking-wide border border-violet-200/35 hover:brightness-110 transition active:scale-[0.98] cursor-pointer"
+        >
+          Get Started ✨
+        </button>
+        <div class="text-center pt-1">
+          <div class="px-5 py-3 rounded-2xl bg-violet-500/12 border border-violet-400/30 inline-block space-y-1 shadow-[0_8px_24px_rgba(139,92,246,0.2)]">
+            <p class="text-sm sm:text-base font-extrabold text-violet-100">
+              Made with love 💜
+            </p>
+            <p class="text-xs sm:text-sm font-bold text-violet-200/95">
+              To Mariam Adel
+            </p>
+            <p class="text-xs sm:text-sm font-extrabold text-white">
+              By your brother Ahmed El Sayed
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 2: DASHBOARD ==================== -->
+    <section id="dashboardScreen" class="hidden animate-view flex-1 flex flex-col px-4 pt-5 pb-28">
+      <!-- Header -->
+      <header class="flex items-center justify-between gap-2 mb-5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onclick="goBackFromDashboard()"
+            title="Back to Welcome"
+            aria-label="Back to Welcome"
+            class="w-10 h-10 rounded-full bg-[#171324] border border-violet-400/30 hover:border-violet-300 flex items-center justify-center text-base shrink-0 transition active:scale-95 cursor-pointer"
+          >💜</button>
+          <div class="min-w-0">
+            <p class="font-arabic text-[11px] font-bold tracking-wide text-violet-300" dir="rtl">أشطر مريوووومهه</p>
+            <h1 class="text-lg font-bold text-white truncate">My Semesters</h1>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onclick="downloadAppFile()"
+            title="Download Mariam GPA Application"
+            aria-label="Download App"
+            class="w-10 h-10 rounded-full bg-[#171324] border border-violet-400/30 hover:border-violet-300 flex items-center justify-center text-violet-100 transition active:scale-95 cursor-pointer"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12" />
+              <path d="m7 10 5 5 5-5" />
+              <path d="M5 21h14" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onclick="openExportImportModal()"
+            title="Export / Import JSON"
+            aria-label="Export or Import JSON"
+            class="w-10 h-10 rounded-full bg-[#171324] border border-violet-400/30 hover:border-violet-300 flex items-center justify-center text-sm transition active:scale-95 cursor-pointer"
+          >📤</button>
+          <button
+            type="button"
+            onclick="openSettingsModal()"
+            title="Grade Scale Settings"
+            aria-label="Grade Scale Settings"
+            class="w-10 h-10 rounded-full bg-[#171324] border border-violet-400/30 hover:border-violet-300 flex items-center justify-center text-sm transition active:scale-95 cursor-pointer"
+          >⚙️</button>
+        </div>
+      </header>
+
+      <!-- Cumulative GPA Summary Card with Progress Bar -->
+      <div class="cta-gradient rounded-[28px] p-5 border border-violet-200/30 mb-4">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="text-[11px] font-bold tracking-[0.14em] uppercase text-violet-100/90">CUMULATIVE GPA</div>
+            <div class="flex items-baseline gap-1.5 mt-1">
+              <span id="cumGpaValue" class="text-5xl font-extrabold text-white tabular-nums">0.00</span>
+              <span id="cumScaleLabel" class="text-lg font-semibold text-violet-100/85">/ 4.0</span>
+            </div>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <button
+              type="button"
+              onclick="exportJsonBackup()"
+              class="px-3 py-1.5 rounded-full bg-white/20 hover:bg-white/30 border border-white/25 text-xs font-bold text-white transition active:scale-95 cursor-pointer"
+            >📥 Export</button>
+            <button
+              type="button"
+              onclick="triggerImportFile()"
+              class="px-3 py-1.5 rounded-full bg-black/25 hover:bg-black/35 border border-white/20 text-xs font-bold text-violet-50 transition active:scale-95 cursor-pointer"
+            >📤 Import</button>
+          </div>
+        </div>
+
+        <!-- Visual GPA Progress Bar -->
+        <div class="mt-4">
+          <div class="flex items-center justify-between text-[11px] font-semibold text-violet-100/90 mb-1.5">
+            <span>Progress</span>
+            <span id="cumPercentLabel" class="tabular-nums">0%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-black/30 overflow-hidden border border-white/15">
+            <div id="cumProgressBar" class="h-full rounded-full bg-gradient-to-r from-violet-200 via-pink-200 to-white transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 mt-4">
+          <div class="rounded-2xl bg-black/20 border border-white/15 px-3.5 py-2.5 text-center">
+            <div class="text-[10px] font-bold tracking-[0.12em] uppercase text-violet-100/80">CREDIT HOURS</div>
+            <div id="totalCreditsValue" class="text-lg sm:text-xl font-extrabold text-white tabular-nums mt-0.5">0.0 / 132</div>
+          </div>
+          <div class="rounded-2xl bg-black/20 border border-white/15 px-3.5 py-2.5 text-center">
+            <div class="text-[10px] font-bold tracking-[0.12em] uppercase text-violet-100/80">SEMESTERS</div>
+            <div id="totalSemestersValue" class="text-lg sm:text-xl font-extrabold text-white tabular-nums mt-0.5">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rotating Note Banner (placed directly below Cumulative GPA card) -->
+      <div class="surface-card rounded-[24px] p-3.5 mb-5 flex items-center justify-between gap-3">
+        <div class="min-w-0 flex-1 text-right" dir="rtl">
+          <div class="text-[10px] font-bold tracking-[0.12em] uppercase text-violet-300 text-left mb-1" dir="ltr">Notes for Mariam 💌</div>
+          <p id="rotatingNoteText" class="font-arabic text-xs sm:text-[13px] font-semibold text-violet-50 leading-relaxed"></p>
+        </div>
+        <button
+          type="button"
+          onclick="cycleNote()"
+          aria-label="Next note"
+          class="w-10 h-10 rounded-2xl bg-violet-500/20 hover:bg-violet-500/35 border border-violet-400/40 text-violet-100 text-lg font-bold flex items-center justify-center shrink-0 transition active:rotate-180 cursor-pointer"
+        >↻</button>
+      </div>
+
+      <!-- Semesters Header & Add Button -->
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h2 class="text-lg font-bold text-white">Semesters 💜</h2>
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            onclick="openNewSemesterModal()"
+            class="px-3 py-1 rounded-full bg-violet-500/20 hover:bg-violet-500/35 border border-violet-400/45 text-xs font-bold text-violet-100 transition active:scale-95 cursor-pointer"
+          >+ Add</button>
+          <label for="sortSelect" class="text-[11px] font-semibold text-violet-300/80">Sort</label>
+          <select
+            id="sortSelect"
+            onchange="changeSort(this.value)"
+            class="rounded-full bg-[#171324] border border-violet-400/35 px-2.5 py-1 text-xs font-semibold text-violet-100 focus:outline-none focus:border-violet-300 cursor-pointer"
+          >
+            <option value="newest">Newest</option>
+            <option value="oldest">Oldest</option>
+            <option value="gpa-desc">Highest GPA</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Semesters List -->
+      <div id="semestersList" class="space-y-3"></div>
+
+      <!-- Empty State -->
+      <div id="emptySemestersState" class="hidden surface-card rounded-3xl p-8 text-center">
+        <div class="text-3xl mb-2">📚</div>
+        <p class="text-sm font-bold text-violet-100">No semesters yet</p>
+        <p class="text-xs text-violet-300/75 mt-1">Tap "+ Add Semester" to get started.</p>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 3: SEMESTER DETAIL ==================== -->
+    <section id="detailScreen" class="hidden animate-view flex-1 flex flex-col px-4 pt-5 pb-28">
+      <header class="flex items-center justify-between gap-2 mb-5">
+        <button
+          type="button"
+          onclick="backToDashboard()"
+          class="px-3.5 py-2 rounded-full bg-[#171324] border border-violet-400/30 hover:border-violet-300 text-xs font-bold text-violet-100 flex items-center gap-1.5 transition active:scale-95 cursor-pointer"
+        >
+          <span>←</span> Semesters
+        </button>
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            onclick="openEditSemesterModal(activeSemesterId)"
+            class="px-3.5 py-2 rounded-full bg-[#171324] border border-violet-400/30 hover:border-violet-300 text-xs font-bold text-violet-100 transition active:scale-95 cursor-pointer"
+          >Rename</button>
+          <button
+            type="button"
+            onclick="downloadAppFile()"
+            title="Download App"
+            aria-label="Download App"
+            class="w-10 h-10 rounded-full bg-[#171324] border border-violet-400/30 hover:border-violet-300 flex items-center justify-center text-violet-100 transition active:scale-95 cursor-pointer"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12" />
+              <path d="m7 10 5 5 5-5" />
+              <path d="M5 21h14" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="mb-4">
+        <p class="text-[10px] font-bold tracking-[0.14em] uppercase text-violet-300">SEMESTER OVERVIEW</p>
+        <h2 id="detailTitle" class="text-3xl font-extrabold text-white mt-0.5">Semester 1</h2>
+      </div>
+
+      <div class="cta-gradient rounded-[28px] p-5 border border-violet-200/30 mb-5">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-bold tracking-[0.14em] uppercase text-violet-100/90">SEMESTER GPA</div>
+            <div id="detailGpaValue" class="text-5xl font-extrabold text-white tabular-nums mt-1">0.00</div>
+          </div>
+          <div class="flex flex-col items-end gap-2">
+            <span id="detailCreditsPill" class="px-3 py-1 rounded-full bg-white/20 border border-white/25 text-[11px] font-bold text-white">0.0 CREDITS</span>
+            <span id="detailSubjectsPill" class="px-3 py-1 rounded-full bg-black/20 border border-white/20 text-[11px] font-bold text-violet-50">0 SUBJECTS</span>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3.5 border-t border-white/20 flex items-center justify-between">
+          <span class="text-xs font-bold tracking-[0.12em] uppercase text-white">COMPLETED</span>
+          <button
+            id="completedToggleBtn"
+            type="button"
+            role="switch"
+            aria-checked="false"
+            onclick="toggleSemesterCompleted()"
+            class="w-14 h-8 rounded-full p-1 transition-colors duration-200 flex items-center bg-black/30 border border-white/25 cursor-pointer"
+          >
+            <span id="completedToggleKnob" class="w-6 h-6 rounded-full bg-white shadow transform transition-transform duration-200 translate-x-0"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold text-white">Subjects</h3>
+        <button
+          type="button"
+          onclick="openAddSubjectModal()"
+          class="px-3.5 py-1.5 rounded-full bg-violet-500/20 hover:bg-violet-500/35 border border-violet-400/45 text-xs font-bold text-violet-100 transition active:scale-95 cursor-pointer"
+        >+ Add Subject</button>
+      </div>
+
+      <div id="subjectsList" class="space-y-2.5"></div>
+
+      <div id="emptySubjectsState" class="hidden surface-card rounded-3xl p-8 text-center">
+        <div class="text-3xl mb-2">📖</div>
+        <p class="text-sm font-bold text-violet-100">No subjects yet</p>
+        <p class="text-xs text-violet-300/75 mt-1">Tap "+ Add Subject" to add your courses.</p>
+      </div>
+    </section>
+
+    <!-- Floating + Action Button -->
+    <button
+      id="fabAddBtn"
+      type="button"
+      onclick="handleFabClick()"
+      aria-label="Add item"
+      class="hidden fixed bottom-6 right-6 sm:right-[calc(50%-216px)] z-40 w-14 h-14 rounded-full cta-gradient text-white text-3xl font-bold flex items-center justify-center transition active:scale-95 cursor-pointer border border-violet-200/35"
+    >+</button>
+
+    <!-- ==================== MODAL: ADD / RENAME SEMESTER ==================== -->
+    <div id="semesterModal" class="hidden fixed inset-0 z-50 modal-backdrop items-center justify-center p-4" onclick="closeOnBackdrop(event, 'semesterModal')">
+      <div class="surface-card rounded-[28px] w-full max-w-[400px] p-5 border border-violet-400/40">
+        <h3 id="semesterModalTitle" class="text-xl font-bold text-white">New Semester</h3>
+        <form onsubmit="saveSemesterForm(event)" class="mt-4 space-y-4">
+          <input
+            id="semesterNameInput"
+            type="text"
+            required
+            placeholder="e.g., Semester 2"
+            class="w-full rounded-2xl bg-[#0d0b14] border border-violet-400/35 px-4 py-3 text-sm font-semibold text-white placeholder-violet-300/40 focus:outline-none focus:border-violet-300"
+          />
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeModal('semesterModal')" class="flex-1 py-3 rounded-2xl bg-[#1f1a33] border border-violet-400/25 text-xs font-bold text-violet-200 cursor-pointer">Cancel</button>
+            <button id="semesterModalSubmitBtn" type="submit" class="flex-1 py-3 rounded-2xl cta-gradient text-xs font-bold text-white cursor-pointer">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: ADD / EDIT SUBJECT ==================== -->
+    <div id="subjectModal" class="hidden fixed inset-0 z-50 modal-backdrop items-center justify-center p-4" onclick="closeOnBackdrop(event, 'subjectModal')">
+      <div class="surface-card rounded-[28px] w-full max-w-[420px] p-5 border border-violet-400/40 max-h-[90vh] overflow-y-auto">
+        <h3 id="subjectModalTitle" class="text-xl font-bold text-white">Add Subject</h3>
+        <form onsubmit="saveSubjectForm(event)" class="mt-4 space-y-4">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-violet-300 mb-1.5">Subject Name</label>
+            <input
+              id="subjectNameInput"
+              type="text"
+              required
+              placeholder="e.g., Introduction to Psychology"
+              class="w-full rounded-2xl bg-[#0d0b14] border border-violet-400/35 px-4 py-3 text-sm font-semibold text-white placeholder-violet-300/40 focus:outline-none focus:border-violet-300"
+            />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-violet-300 mb-1.5">Credits</label>
+            <div class="flex items-center justify-between rounded-2xl bg-[#0d0b14] border border-violet-400/35 p-2">
+              <button type="button" onclick="stepCredits(-0.5)" class="w-10 h-10 rounded-xl bg-[#1e1833] text-violet-100 text-xl font-bold cursor-pointer">−</button>
+              <span id="subjectCreditsDisplay" class="text-lg font-bold text-white tabular-nums">3.0</span>
+              <button type="button" onclick="stepCredits(0.5)" class="w-10 h-10 rounded-xl bg-[#1e1833] text-violet-100 text-xl font-bold cursor-pointer">+</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-violet-300 mb-1.5">Grade</label>
+            <div id="gradeChipsGrid" class="grid grid-cols-4 gap-2"></div>
+          </div>
+          <div class="flex items-center gap-2 pt-1">
+            <button type="button" onclick="closeModal('subjectModal')" class="flex-1 py-3 rounded-2xl bg-[#1f1a33] border border-violet-400/25 text-xs font-bold text-violet-200 cursor-pointer">Cancel</button>
+            <button id="subjectModalSubmitBtn" type="submit" class="flex-1 py-3 rounded-2xl cta-gradient text-xs font-bold text-white cursor-pointer">Save Subject</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: EXPORT / IMPORT ==================== -->
+    <div id="exportModal" class="hidden fixed inset-0 z-50 modal-backdrop items-center justify-center p-4" onclick="closeOnBackdrop(event, 'exportModal')">
+      <div class="surface-card rounded-[28px] w-full max-w-[420px] p-5 border border-violet-400/40">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xl font-bold text-white">Export / Import JSON</h3>
+          <button type="button" onclick="closeModal('exportModal')" class="w-8 h-8 rounded-full bg-[#1f1a33] text-violet-200 cursor-pointer">✕</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 mb-3">
+          <button type="button" onclick="exportJsonBackup()" class="py-3 rounded-2xl cta-gradient text-xs font-bold text-white cursor-pointer">📥 Export JSON</button>
+          <button type="button" onclick="triggerImportFile()" class="py-3 rounded-2xl bg-[#1f1a33] border border-violet-400/35 text-xs font-bold text-violet-100 cursor-pointer">📤 Import JSON</button>
+        </div>
+        <textarea id="exportSummaryText" readonly rows="6" class="w-full rounded-2xl bg-[#0d0b14] border border-violet-400/25 p-3 text-[11px] text-violet-100/90 focus:outline-none mb-3"></textarea>
+        <button type="button" onclick="copySummary()" class="w-full py-2.5 rounded-2xl bg-violet-500/20 border border-violet-400/40 text-xs font-bold text-violet-100 cursor-pointer">Copy Summary</button>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: ADD TO HOME SCREEN / DOWNLOAD ==================== -->
+    <div id="downloadModal" class="hidden fixed inset-0 z-50 modal-backdrop items-center justify-center p-4" onclick="closeOnBackdrop(event, 'downloadModal')">
+      <div class="surface-card rounded-[28px] w-full max-w-[420px] p-5 border border-violet-400/40">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-lg font-bold text-white">Add Shortcut to Phone 📱</h3>
+          <button type="button" onclick="closeModal('downloadModal')" class="w-8 h-8 rounded-full bg-[#1f1a33] text-violet-200 cursor-pointer">✕</button>
+        </div>
+        <p class="font-arabic text-xs text-violet-200/90 text-right leading-relaxed mb-3" dir="rtl">
+          عشان يظهرلك التطبيق كـ <strong>Shortcut</strong> بره على شاشة الموبايل زي أي أبلكيشن:
+        </p>
+        <div class="space-y-2 mb-4 text-right font-arabic text-xs" dir="rtl">
+          <div class="rounded-2xl bg-[#0d0b14]/80 border border-violet-400/20 p-3">
+            <div class="font-bold text-violet-200 mb-1">🤖 أندرويد (Chrome):</div>
+            <p class="text-violet-100/90 leading-relaxed">دوسي على الـ <strong>3 نقط (⋮)</strong> فوق على اليمين ← اختاري <strong>Add to Home screen</strong> (إضافة إلى الشاشة الرئيسية).</p>
+          </div>
+          <div class="rounded-2xl bg-[#0d0b14]/80 border border-violet-400/20 p-3">
+            <div class="font-bold text-violet-200 mb-1">🍎 آيفون (Safari):</div>
+            <p class="text-violet-100/90 leading-relaxed">دوسي على زر <strong>Share</strong> تحت ← اختاري <strong>Add to Home Screen</strong> ← <strong>Add</strong>.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeModal('downloadModal')" class="flex-1 py-2.5 rounded-2xl bg-[#1f1a33] border border-violet-400/25 text-xs font-bold text-violet-200 cursor-pointer">تمام</button>
+          <button id="installShortcutBtn" type="button" onclick="installShortcutNow()" class="flex-1 py-2.5 rounded-2xl cta-gradient text-xs font-bold text-white cursor-pointer">Install Shortcut</button>
+          <button type="button" onclick="triggerHtmlDownload()" class="flex-1 py-2.5 rounded-2xl bg-violet-500/20 border border-violet-400/40 text-xs font-bold text-violet-100 cursor-pointer">HTML</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: SETTINGS / GRADE SCALE ==================== -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 modal-backdrop items-center justify-center p-4" onclick="closeOnBackdrop(event, 'settingsModal')">
+      <div class="surface-card rounded-[28px] w-full max-w-[420px] p-5 border border-violet-400/40 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xl font-bold text-white">Grade Scale Settings</h3>
+          <button type="button" onclick="closeModal('settingsModal')" class="w-8 h-8 rounded-full bg-[#1f1a33] text-violet-200 cursor-pointer">✕</button>
+        </div>
+
+        <div class="flex items-center gap-2 mb-3">
+          <button type="button" onclick="applyPresetScale(4.0)" class="flex-1 py-2 rounded-xl bg-[#1f1a33] border border-violet-400/30 text-xs font-bold text-violet-100 cursor-pointer">4.0 Scale</button>
+          <button type="button" onclick="applyPresetScale(5.0)" class="flex-1 py-2 rounded-xl bg-[#1f1a33] border border-violet-400/30 text-xs font-bold text-violet-100 cursor-pointer">5.0 Scale</button>
+        </div>
+
+        <div id="scaleInputsGrid" class="grid grid-cols-2 gap-2 mb-4"></div>
+
+        <div class="flex items-center gap-2 mb-4">
+          <button type="button" onclick="applyPresetScale(4.0)" class="flex-1 py-2.5 rounded-2xl bg-[#1f1a33] border border-violet-400/25 text-xs font-bold text-violet-200 cursor-pointer">Reset 4.0</button>
+          <button type="button" onclick="saveScaleSettings()" class="flex-1 py-2.5 rounded-2xl cta-gradient text-xs font-bold text-white cursor-pointer">Save Scale</button>
+        </div>
+
+        <div class="pt-3 border-t border-violet-950/80 space-y-2">
+          <button type="button" onclick="restoreStarterData()" class="w-full py-2.5 rounded-2xl bg-violet-500/15 border border-violet-400/35 text-xs font-bold text-violet-100 cursor-pointer">Restore Starter Semesters</button>
+          <button type="button" onclick="clearAllSemesters()" class="w-full py-2.5 rounded-2xl bg-rose-950/70 border border-rose-500/40 text-xs font-bold text-rose-200 cursor-pointer">Clear All Semesters</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* Unique localStorage key for Mariam Adel */
+    const STORAGE_KEY = 'mariam_gpa_data_v11';
+    const GRADES_ORDER = ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'F'];
+
+    const SCALE_4_0 = {
+      'A': 4.0, 'A-': 3.7, 'B+': 3.3, 'B': 3.0, 'B-': 2.7,
+      'C+': 2.3, 'C': 2.0, 'C-': 1.7, 'D+': 1.3, 'D': 1.0, 'F': 0.0
+    };
+
+    const SCALE_5_0 = {
+      'A': 5.0, 'A-': 4.7, 'B+': 4.3, 'B': 4.0, 'B-': 3.7,
+      'C+': 3.3, 'C': 3.0, 'C-': 2.7, 'D+': 2.3, 'D': 2.0, 'F': 0.0
+    };
+
+    const MARIAM_NOTES = [
+      'فخور بيكي جداً وبكل خطوة بتاخديها، حتى لو الخطوات صغيرة — وان شاء الله متبقيش هاف لود عشان عارفك خايفه من الموضوع ده 😂',
+      'خليكي واثقة في نفسك دايماً، خطوتك النهاردة هي اللي هتبني نجاحك الكبير بكرة، وأنا دايماً معاكي اكيد وهساعدك💜💜',
+      'مبسوط اوي اني عرفتك يمريم بجد ديما بحسك اختي جدا ولو فيه حاجه ندمنان عليها هيكون اننا مكناش صحاب من زمان💜💜',
+      'ربنا يوفقك دايماً وتوصلي لكل اللي نفسك فيه واشوفك مبسوطه ديما في حياتك💜😍',
+      'وان شاء الله متبقيش هاف لود وانا متاكد انك هتعديه ولله ثقي فيا 😂'
+    ];
+
+    /* Starter dataset: Semester 1 (17.0 cr), Semester 2 (17.0 cr), Semester 3 (7.0 cr) & Semester 4 (9.0 cr) */
+    function createStarterData() {
+      return {
+        scaleMax: 4.0,
+        gradeScale: { ...SCALE_4_0 },
+        sortBy: 'newest',
+        semesters: [
+          {
+            id: 'sem-1',
+            name: 'Semester 1',
+            completed: true,
+            order: 1,
+            subjects: [
+              { id: 's1-1', name: 'Biology I', credits: 3.0, grade: 'D+' },
+              { id: 's1-2', name: 'Organic Chemistry', credits: 3.0, grade: 'C' },
+              { id: 's1-3', name: 'Physical Geology', credits: 3.0, grade: 'D' },
+              { id: 's1-4', name: 'Mathematics I', credits: 3.0, grade: 'B' },
+              { id: 's1-5', name: 'Physics I', credits: 3.0, grade: 'D' },
+              { id: 's1-6', name: 'Introduction to Information Systems & Technology', credits: 2.0, grade: 'C' }
+            ]
+          },
+          {
+            id: 'sem-2',
+            name: 'Semester 2',
+            completed: true,
+            order: 2,
+            subjects: [
+              { id: 's2-1', name: 'Physical Chemistry', credits: 3.0, grade: 'B' },
+              { id: 's2-2', name: 'Mathematics II', credits: 3.0, grade: 'C' },
+              { id: 's2-3', name: 'Probability and Statistics I', credits: 3.0, grade: 'C' },
+              { id: 's2-4', name: 'Climate Change and Sustainability', credits: 2.0, grade: 'D+' },
+              { id: 's2-5', name: 'Research and Analysis Skills', credits: 2.0, grade: 'D+' },
+              { id: 's2-6', name: 'English 2 Language', credits: 2.0, grade: 'D+' },
+              { id: 's2-7', name: 'Strategic Planning', credits: 2.0, grade: 'C' }
+            ]
+          },
+          {
+            id: 'sem-3',
+            name: 'Semester 3',
+            completed: true,
+            order: 3,
+            subjects: [
+              { id: 's3-3', name: 'Biophysics', credits: 3.0, grade: 'B-' }
+            ]
+          },
+          {
+            id: 'sem-4',
+            name: 'Semester 4',
+            completed: true,
+            order: 4,
+            subjects: [
+              { id: 's4-1', name: 'Introduction to Biotechnology', credits: 3.0, grade: 'B-' },
+              { id: 's4-2', name: 'Vertebrates', credits: 2.0, grade: 'C' },
+              { id: 's4-3', name: 'Negotiation Skills', credits: 2.0, grade: 'B-' },
+              { id: 's4-4', name: 'Artistic', credits: 2.0, grade: 'C+' }
+            ]
+          },
+          {
+            id: 'sem-5',
+            name: 'Semester 5',
+            completed: false,
+            order: 5,
+            subjects: [
+              { id: 's5-1', name: 'Laboratory Safety and Good Laboratory Practice', credits: 2.0, grade: '' },
+              { id: 's5-2', name: 'Developmental Biology', credits: 3.0, grade: '' },
+              { id: 's5-3', name: 'Molecular Biology I', credits: 3.0, grade: '' },
+              { id: 's5-4', name: 'Bioinformatics', credits: 3.0, grade: '' },
+              { id: 's5-5', name: 'Cell Culture Principles and Techniques', credits: 2.0, grade: '' },
+              { id: 's5-6', name: 'Inorganic Chemistry', credits: 3.0, grade: '' }
+            ]
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let activeSemesterId = null;
+    let editingSemesterId = null;
+    let editingSubjectId = null;
+    let draftCredits = 3.0;
+    let draftGrade = 'A';
+    let noteIdx = 0;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const fresh = createStarterData();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+          return fresh;
+        }
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.semesters)) return createStarterData();
+        return {
+          scaleMax: Number(parsed.scaleMax) || 4.0,
+          gradeScale: { ...SCALE_4_0, ...(parsed.gradeScale || {}) },
+          sortBy: 'newest',
+          semesters: parsed.semesters
+        };
+      } catch (e) {
+        return createStarterData();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Could not save data locally');
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* ---------- History API: Mobile Back Button Support ---------- */
+    function syncHistoryState(view, semesterId = null, replace = false) {
+      try {
+        const payload = { view, semesterId, mariamApp: true };
+        const hash = semesterId
+          ? `#${view}-${encodeURIComponent(semesterId)}`
+          : `#${view}`;
+        if (replace) {
+          history.replaceState(payload, '', hash);
+        } else {
+          history.pushState(payload, '', hash);
+        }
+      } catch (e) {
+        /* Ignore history restrictions in sandboxed previews */
+      }
+    }
+
+    window.addEventListener('popstate', (event) => {
+      const st = event.state;
+      if (st && st.mariamApp) {
+        if (st.view === 'semester' && st.semesterId && state.semesters.some(s => s.id === st.semesterId)) {
+          showSemesterView(st.semesterId, { fromPopState: true });
+        } else if (st.view === 'dashboard') {
+          showDashboardView({ fromPopState: true });
+        } else {
+          showWelcomeView({ fromPopState: true });
+        }
+      } else {
+        showWelcomeView({ fromPopState: true });
+      }
+    });
+
+    /* ---------- View Navigation ---------- */
+    function showWelcomeView(opts = {}) {
+      activeSemesterId = null;
+      document.getElementById('dashboardScreen').classList.add('hidden');
+      document.getElementById('detailScreen').classList.add('hidden');
+      document.getElementById('fabAddBtn').classList.add('hidden');
+      document.getElementById('welcomeScreen').classList.remove('hidden');
+      if (!opts.fromPopState) {
+        syncHistoryState('welcome', null, Boolean(opts.replace));
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showDashboardView(opts = {}) {
+      activeSemesterId = null;
+      document.getElementById('welcomeScreen').classList.add('hidden');
+      document.getElementById('detailScreen').classList.add('hidden');
+      document.getElementById('dashboardScreen').classList.remove('hidden');
+      document.getElementById('fabAddBtn').classList.remove('hidden');
+      renderDashboard();
+      if (!opts.fromPopState) {
+        syncHistoryState('dashboard', null, Boolean(opts.replace));
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showSemesterView(id, opts = {}) {
+      if (!state.semesters.some(s => s.id === id)) return;
+      activeSemesterId = id;
+      document.getElementById('welcomeScreen').classList.add('hidden');
+      document.getElementById('dashboardScreen').classList.add('hidden');
+      document.getElementById('detailScreen').classList.remove('hidden');
+      document.getElementById('fabAddBtn').classList.remove('hidden');
+      renderDetail();
+      if (!opts.fromPopState) {
+        syncHistoryState('semester', id, Boolean(opts.replace));
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openDashboard() {
+      showDashboardView();
+    }
+
+    function openSemesterDetail(id) {
+      showSemesterView(id);
+    }
+
+    function goBackFromDashboard() {
+      if (history.state && history.state.mariamApp && history.length > 1) {
+        history.back();
+      } else {
+        showWelcomeView();
+      }
+    }
+
+    function backToDashboard() {
+      if (history.state && history.state.mariamApp && history.length > 1) {
+        history.back();
+      } else {
+        showDashboardView();
+      }
+    }
+
+    /* ---------- GPA Calculations ---------- */
+    function calcSemesterStats(sem) {
+      let credits = 0;
+      let gradedCredits = 0;
+      let points = 0;
+      for (const sub of sem.subjects || []) {
+        const cr = Number(sub.credits) || 0;
+        credits += cr;
+        if (sub.grade && Object.prototype.hasOwnProperty.call(state.gradeScale, sub.grade)) {
+          const pts = Number(state.gradeScale[sub.grade] ?? 0);
+          gradedCredits += cr;
+          points += cr * pts;
+        }
+      }
+      return {
+        credits,
+        gradedCredits,
+        points,
+        gpa: gradedCredits > 0 ? points / gradedCredits : 0,
+        count: (sem.subjects || []).length
+      };
+    }
+
+    function calcCumulativeStats() {
+      let totalCredits = 0;
+      let totalGradedCredits = 0;
+      let totalPoints = 0;
+      for (const sem of state.semesters) {
+        const st = calcSemesterStats(sem);
+        totalCredits += st.credits;
+        totalGradedCredits += st.gradedCredits;
+        totalPoints += st.points;
+      }
+      return {
+        totalCredits,
+        totalPoints,
+        gpa: totalGradedCredits > 0 ? totalPoints / totalGradedCredits : 0,
+        totalSemesters: state.semesters.length
+      };
+    }
+
+    function getSortedSemesters() {
+      const list = [...state.semesters];
+      if (state.sortBy === 'oldest') list.sort((a, b) => (a.order || 0) - (b.order || 0));
+      else if (state.sortBy === 'gpa-desc') list.sort((a, b) => calcSemesterStats(b).gpa - calcSemesterStats(a).gpa);
+      else list.sort((a, b) => (b.order || 0) - (a.order || 0));
+      return list;
+    }
+
+    function changeSort(val) {
+      state.sortBy = val;
+      saveState();
+      renderDashboard();
+    }
+
+    function getGradeBadgeClass(grade) {
+      if (!grade) return 'bg-violet-950/60 text-violet-300 border-violet-500/30';
+      if (grade === 'A' || grade === 'A-') return 'bg-violet-500/25 text-violet-100 border-violet-300/60';
+      if (grade === 'B+' || grade === 'B') return 'bg-indigo-500/25 text-indigo-100 border-indigo-400/50';
+      if (grade === 'B-' || grade === 'C+') return 'bg-fuchsia-500/20 text-fuchsia-100 border-fuchsia-400/40';
+      if (grade === 'C' || grade === 'C-') return 'bg-purple-500/20 text-purple-100 border-purple-400/40';
+      return 'bg-rose-950/80 text-rose-200 border-rose-500/45';
+    }
+
+    /* ---------- Rotating Notes ---------- */
+    function renderRotatingNote() {
+      document.getElementById('rotatingNoteText').textContent = MARIAM_NOTES[noteIdx % MARIAM_NOTES.length];
+    }
+
+    function cycleNote() {
+      noteIdx = (noteIdx + 1) % MARIAM_NOTES.length;
+      renderRotatingNote();
+      showToast('رسالة جديدة لمريم 💜');
+    }
+
+    /* ---------- Render Dashboard & Semester Detail ---------- */
+    function renderDashboard() {
+      document.getElementById('sortSelect').value = state.sortBy || 'newest';
+      const cum = calcCumulativeStats();
+      const scaleMax = Number(state.scaleMax) || 4.0;
+      const pct = Math.max(0, Math.min(100, (cum.gpa / scaleMax) * 100));
+
+      document.getElementById('cumGpaValue').textContent = cum.gpa.toFixed(3);
+      document.getElementById('cumScaleLabel').textContent = `/ ${scaleMax.toFixed(1)}`;
+      document.getElementById('totalCreditsValue').textContent = `${cum.totalCredits.toFixed(1)} / 132`;
+      document.getElementById('totalSemestersValue').textContent = cum.totalSemesters;
+      document.getElementById('cumPercentLabel').textContent = `${Math.round(pct)}%`;
+      document.getElementById('cumProgressBar').style.width = `${pct.toFixed(1)}%`;
+
+      const listEl = document.getElementById('semestersList');
+      const emptyEl = document.getElementById('emptySemestersState');
+      const sorted = getSortedSemesters();
+
+      if (sorted.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+
+      listEl.innerHTML = sorted.map(sem => {
+        const st = calcSemesterStats(sem);
+        const status = sem.completed
+          ? `<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-300"><span class="w-1.5 h-1.5 rounded-full bg-violet-400"></span>Completed</span>`
+          : `<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-pink-300"><span class="w-1.5 h-1.5 rounded-full bg-pink-400 animate-pulse"></span>In Progress</span>`;
+        return `
+          <div onclick="openSemesterDetail('${sem.id}')" class="surface-card rounded-[24px] p-4 transition cursor-pointer active:scale-[0.99]">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-violet-500/15 border border-violet-400/35 flex items-center justify-center text-xl shrink-0">🎓</div>
+                <div class="min-w-0">
+                  <h3 class="text-[17px] font-bold text-white truncate">${escapeHtml(sem.name)}</h3>
+                  <div class="mt-0.5">${status}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-0.5 shrink-0" onclick="event.stopPropagation()">
+                <button type="button" onclick="openEditSemesterModal('${sem.id}')" class="w-8 h-8 rounded-xl hover:bg-violet-500/15 text-sm cursor-pointer">✏️</button>
+                <button type="button" onclick="deleteSemester('${sem.id}')" class="w-8 h-8 rounded-xl hover:bg-rose-500/20 text-sm cursor-pointer">🗑️</button>
+                <button type="button" onclick="openSemesterDetail('${sem.id}')" class="w-8 h-8 rounded-xl hover:bg-violet-500/15 text-violet-200 font-bold cursor-pointer">›</button>
+              </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-violet-400/15 flex items-end justify-between">
+              <div>
+                <div class="text-[11px] text-violet-200/70">GPA</div>
+                <div class="text-2xl font-extrabold text-white tabular-nums">${st.gpa.toFixed(3)}</div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="px-3 py-1 rounded-full bg-violet-500/15 border border-violet-400/30 text-xs font-bold text-violet-100">${st.credits.toFixed(1)} cr</span>
+                <span class="px-3 py-1 rounded-full bg-black/25 border border-violet-400/20 text-xs font-bold text-violet-200">${st.count} sub</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDetail() {
+      const sem = state.semesters.find(s => s.id === activeSemesterId);
+      if (!sem) return;
+      const st = calcSemesterStats(sem);
+
+      document.getElementById('detailTitle').textContent = sem.name;
+      document.getElementById('detailGpaValue').textContent = st.gpa.toFixed(3);
+      document.getElementById('detailCreditsPill').textContent = `${st.credits.toFixed(1)} CREDITS`;
+      document.getElementById('detailSubjectsPill').textContent = `${st.count} SUBJECTS`;
+
+      const toggle = document.getElementById('completedToggleBtn');
+      const knob = document.getElementById('completedToggleKnob');
+      toggle.setAttribute('aria-checked', String(Boolean(sem.completed)));
+      if (sem.completed) {
+        toggle.className = 'w-14 h-8 rounded-full p-1 transition-colors duration-200 flex items-center bg-emerald-500 cursor-pointer';
+        knob.className = 'w-6 h-6 rounded-full bg-white shadow transform transition-transform duration-200 translate-x-6';
+      } else {
+        toggle.className = 'w-14 h-8 rounded-full p-1 transition-colors duration-200 flex items-center bg-black/30 border border-white/25 cursor-pointer';
+        knob.className = 'w-6 h-6 rounded-full bg-white shadow transform transition-transform duration-200 translate-x-0';
+      }
+
+      const listEl = document.getElementById('subjectsList');
+      const emptyEl = document.getElementById('emptySubjectsState');
+      if (!sem.subjects || sem.subjects.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+
+      listEl.innerHTML = sem.subjects.map(sub => `
+        <div class="surface-card rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3">
+          <div onclick="openEditSubjectModal('${sub.id}')" title="Tap to edit subject name & credits" class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer active:scale-[0.99] rounded-xl p-1 -m-1 hover:bg-violet-500/10 transition">
+            <div class="w-11 h-11 rounded-2xl bg-violet-500/15 border border-violet-400/30 flex items-center justify-center text-lg shrink-0">📖</div>
+            <div class="min-w-0">
+              <div class="text-[15px] font-bold text-white truncate">${escapeHtml(sub.name)}</div>
+              <div class="text-xs text-violet-200/70 mt-0.5">${Number(sub.credits).toFixed(1)} Credits</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+            <button
+              type="button"
+              onclick="openQuickGradeEditor('${sub.id}')"
+              title="Tap to change grade"
+              class="min-w-[48px] text-center px-2.5 py-1.5 rounded-full border text-xs font-bold transition active:scale-95 cursor-pointer ${getGradeBadgeClass(sub.grade)}"
+            >${sub.grade ? escapeHtml(sub.grade) : '—'}</button>
+            <button type="button" onclick="openEditSubjectModal('${sub.id}')" title="Edit subject" class="w-8 h-8 rounded-xl hover:bg-violet-500/15 text-sm cursor-pointer">✏️</button>
+            <button type="button" onclick="deleteSubject('${sub.id}')" title="Delete subject" class="w-8 h-8 rounded-xl hover:bg-rose-500/20 text-sm cursor-pointer">🗑️</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleSemesterCompleted() {
+      const sem = state.semesters.find(s => s.id === activeSemesterId);
+      if (!sem) return;
+      sem.completed = !sem.completed;
+      saveState();
+      renderDetail();
+      showToast(sem.completed ? 'Semester marked completed' : 'Semester marked in progress');
+    }
+
+    function handleFabClick() {
+      if (activeSemesterId) openAddSubjectModal();
+      else openNewSemesterModal();
+    }
+
+    /* ---------- Semester CRUD ---------- */
+    function openNewSemesterModal() {
+      editingSemesterId = null;
+      document.getElementById('semesterModalTitle').textContent = 'New Semester';
+      document.getElementById('semesterModalSubmitBtn').textContent = 'Add Semester';
+      document.getElementById('semesterNameInput').value = `Semester ${state.semesters.length + 1}`;
+      openModal('semesterModal');
+    }
+
+    function openEditSemesterModal(id) {
+      const sem = state.semesters.find(s => s.id === id);
+      if (!sem) return;
+      editingSemesterId = id;
+      document.getElementById('semesterModalTitle').textContent = 'Rename Semester';
+      document.getElementById('semesterModalSubmitBtn').textContent = 'Save Name';
+      document.getElementById('semesterNameInput').value = sem.name;
+      openModal('semesterModal');
+    }
+
+    function saveSemesterForm(e) {
+      e.preventDefault();
+      const name = document.getElementById('semesterNameInput').value.trim();
+      if (!name) return;
+      if (editingSemesterId) {
+        const sem = state.semesters.find(s => s.id === editingSemesterId);
+        if (sem) sem.name = name;
+        showToast('Semester renamed');
+      } else {
+        const maxOrder = state.semesters.reduce((m, s) => Math.max(m, s.order || 0), 0);
+        state.semesters.push({
+          id: 'sem-' + Date.now(),
+          name,
+          completed: false,
+          order: maxOrder + 1,
+          subjects: []
+        });
+        showToast('Semester added');
+      }
+      saveState();
+      closeModal('semesterModal');
+      if (activeSemesterId) renderDetail();
+      else renderDashboard();
+    }
+
+    function deleteSemester(id) {
+      state.semesters = state.semesters.filter(s => s.id !== id);
+      saveState();
+      if (activeSemesterId === id) showDashboardView({ replace: true });
+      else renderDashboard();
+      showToast('Semester deleted');
+    }
+
+    /* ---------- Subject CRUD ---------- */
+    function renderGradeChips() {
+      document.getElementById('gradeChipsGrid').innerHTML = GRADES_ORDER.map(g => {
+        const active = g === draftGrade;
+        const cls = active
+          ? 'cta-gradient text-white border-violet-200'
+          : 'bg-[#0d0b14] text-violet-200 border-violet-400/25';
+        return `<button type="button" onclick="selectGrade('${g}')" class="py-2 rounded-full border text-xs font-bold cursor-pointer ${cls}">${g}</button>`;
+      }).join('');
+    }
+
+    function selectGrade(g) {
+      draftGrade = g;
+      renderGradeChips();
+    }
+
+    function stepCredits(delta) {
+      draftCredits = Math.min(12, Math.max(0.5, Number((draftCredits + delta).toFixed(1))));
+      document.getElementById('subjectCreditsDisplay').textContent = draftCredits.toFixed(1);
+    }
+
+    function openAddSubjectModal() {
+      editingSubjectId = null;
+      draftCredits = 3.0;
+      draftGrade = 'A';
+      document.getElementById('subjectModalTitle').textContent = 'Add Subject';
+      document.getElementById('subjectModalSubmitBtn').textContent = 'Add Subject';
+      document.getElementById('subjectNameInput').value = '';
+      document.getElementById('subjectCreditsDisplay').textContent = '3.0';
+      renderGradeChips();
+      openModal('subjectModal');
+    }
+
+    function openEditSubjectModal(subId) {
+      const sem = state.semesters.find(s => s.id === activeSemesterId);
+      if (!sem) return;
+      const sub = sem.subjects.find(s => s.id === subId);
+      if (!sub) return;
+      editingSubjectId = subId;
+      draftCredits = Number(sub.credits) || 3.0;
+      draftGrade = sub.grade || '';
+      document.getElementById('subjectModalTitle').textContent = 'Edit Subject';
+      document.getElementById('subjectModalSubmitBtn').textContent = 'Save Changes';
+      document.getElementById('subjectNameInput').value = sub.name;
+      document.getElementById('subjectCreditsDisplay').textContent = draftCredits.toFixed(1);
+      renderGradeChips();
+      openModal('subjectModal');
+    }
+
+    /* Quick inline grade picker when tapping a subject's grade pill */
+    function openQuickGradeEditor(subId) {
+      openEditSubjectModal(subId);
+      setTimeout(() => {
+        const inp = document.getElementById('subjectNameInput');
+        if (inp) inp.blur();
+        const grid = document.getElementById('gradeChipsGrid');
+        if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 60);
+    }
+
+    function saveSubjectForm(e) {
+      e.preventDefault();
+      const sem = state.semesters.find(s => s.id === activeSemesterId);
+      if (!sem) return;
+      const name = document.getElementById('subjectNameInput').value.trim();
+      if (!name) return;
+      if (editingSubjectId) {
+        const sub = sem.subjects.find(s => s.id === editingSubjectId);
+        if (sub) {
+          sub.name = name;
+          sub.credits = draftCredits;
+          sub.grade = draftGrade;
+        }
+        showToast('Subject updated');
+      } else {
+        sem.subjects.push({
+          id: 'sub-' + Date.now(),
+          name,
+          credits: draftCredits,
+          grade: draftGrade
+        });
+        showToast('Subject added');
+      }
+      saveState();
+      closeModal('subjectModal');
+      renderDetail();
+    }
+
+    function deleteSubject(subId) {
+      const sem = state.semesters.find(s => s.id === activeSemesterId);
+      if (!sem) return;
+      sem.subjects = sem.subjects.filter(s => s.id !== subId);
+      saveState();
+      renderDetail();
+      showToast('Subject deleted');
+    }
+
+    /* ---------- Export / Import & App Download ---------- */
+    function buildSummaryText() {
+      const cum = calcCumulativeStats();
+      const lines = [
+        'Mariam GPA Application — To Mariam Adel',
+        `Cumulative GPA: ${cum.gpa.toFixed(3)} / ${Number(state.scaleMax || 4).toFixed(1)}`,
+        `Credits: ${cum.totalCredits.toFixed(1)} / 132 | Quality Points: ${cum.totalPoints.toFixed(1)} | Semesters: ${cum.totalSemesters}`,
+        ''
+      ];
+      for (const sem of state.semesters) {
+        const st = calcSemesterStats(sem);
+        lines.push(`${sem.name}: ${st.gpa.toFixed(3)} (${st.credits.toFixed(1)} cr)`);
+        for (const sub of sem.subjects || []) {
+          lines.push(`  - ${sub.name}: ${sub.grade} (${Number(sub.credits).toFixed(1)} cr)`);
+        }
+      }
+      return lines.join('\n');
+    }
+
+    function openExportImportModal() {
+      document.getElementById('exportSummaryText').value = buildSummaryText();
+      openModal('exportModal');
+    }
+
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'mariam-gpa-backup.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('JSON backup exported');
+    }
+
+    function triggerImportFile() {
+      document.getElementById('importFileInput').click();
+    }
+
+    function handleImportFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          if (!Array.isArray(parsed.semesters)) throw new Error('Invalid JSON');
+          state = {
+            scaleMax: Number(parsed.scaleMax) || 4.0,
+            gradeScale: { ...SCALE_4_0, ...(parsed.gradeScale || {}) },
+            semesters: parsed.semesters
+          };
+          saveState();
+          closeModal('exportModal');
+          renderDashboard();
+          showToast('JSON imported successfully');
+        } catch (err) {
+          showToast('Invalid JSON backup file');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function copySummary() {
+      const ta = document.getElementById('exportSummaryText');
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Summary copied');
+      } catch (e) {
+        showToast('Could not copy');
+      }
+    }
+
+    function downloadAppFile() {
+      if (window.__deferredInstallPrompt) {
+        installShortcutNow();
+        return;
+      }
+      openModal('downloadModal');
+    }
+
+    function installShortcutNow() {
+      const promptEvt = window.__deferredInstallPrompt;
+      if (!promptEvt) {
+        showToast('استخدمي Add to Home Screen من قائمة المتصفح 💙');
+        return;
+      }
+      promptEvt.prompt();
+      promptEvt.userChoice.then((choice) => {
+        if (choice && choice.outcome === 'accepted') {
+          showToast('GPA Marioma added to Home Screen 💙');
+          closeModal('downloadModal');
+        }
+        window.__deferredInstallPrompt = null;
+      }).catch(() => {});
+    }
+
+    function triggerHtmlDownload() {
+      try {
+        const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'GPA Marioma.html';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        closeModal('downloadModal');
+        showToast('Downloading GPA Marioma.html 💙');
+      } catch (e) {
+        showToast('Could not download app file');
+      }
+    }
+
+    /* ---------- Grade Scale Settings ---------- */
+    function openSettingsModal() {
+      document.getElementById('scaleInputsGrid').innerHTML = GRADES_ORDER.map(g => `
+        <div class="flex items-center justify-between rounded-xl bg-[#0d0b14] border border-violet-400/25 px-3 py-2">
+          <span class="text-xs font-bold text-violet-100">${g}</span>
+          <input
+            type="number"
+            step="0.1"
+            min="0"
+            max="5"
+            data-grade="${g}"
+            value="${Number(state.gradeScale[g] ?? 0).toFixed(1)}"
+            class="w-16 rounded-lg bg-[#1c1630] border border-violet-400/30 px-2 py-1 text-xs font-bold text-white text-center focus:outline-none focus:border-violet-300"
+          />
+        </div>
+      `).join('');
+      openModal('settingsModal');
+    }
+
+    function applyPresetScale(maxScale) {
+      state.scaleMax = maxScale;
+      state.gradeScale = maxScale === 5.0 ? { ...SCALE_5_0 } : { ...SCALE_4_0 };
+      saveState();
+      openSettingsModal();
+      if (activeSemesterId) renderDetail();
+      else renderDashboard();
+      showToast(`Applied ${maxScale.toFixed(1)} scale`);
+    }
+
+    function saveScaleSettings() {
+      let maxVal = 4.0;
+      document.querySelectorAll('[data-grade]').forEach(inp => {
+        const g = inp.getAttribute('data-grade');
+        const val = Math.max(0, Math.min(5, parseFloat(inp.value) || 0));
+        state.gradeScale[g] = val;
+        if (val > maxVal) maxVal = val;
+      });
+      state.scaleMax = maxVal > 4.0 ? 5.0 : 4.0;
+      saveState();
+      closeModal('settingsModal');
+      if (activeSemesterId) renderDetail();
+      else renderDashboard();
+      showToast('Grade scale saved');
+    }
+
+    function restoreStarterData() {
+      state = createStarterData();
+      saveState();
+      closeModal('settingsModal');
+      showDashboardView({ replace: true });
+      showToast('Starter semester restored 💜');
+    }
+
+    function clearAllSemesters() {
+      state.semesters = [];
+      saveState();
+      closeModal('settingsModal');
+      showDashboardView({ replace: true });
+      showToast('All semesters cleared');
+    }
+
+    /* ---------- Modal Helpers ---------- */
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function closeOnBackdrop(e, id) {
+      if (e.target.id === id) closeModal(id);
+    }
+
+    function setupPwaManifest() {
+      try {
+        const svgIcon = encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#8b5cf6"/><text x="96" y="122" font-size="86" text-anchor="middle">💜</text></svg>'
+        );
+        const manifest = {
+          name: 'GPA Marioma',
+          short_name: 'GPA Marioma',
+          start_url: './',
+          display: 'standalone',
+          background_color: '#0d0b14',
+          theme_color: '#8b5cf6',
+          icons: [{ src: `data:image/svg+xml,${svgIcon}`, sizes: '192x192', type: 'image/svg+xml' }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const link = document.getElementById('pwaManifestLink');
+        if (link) link.href = URL.createObjectURL(blob);
+      } catch (e) {}
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      window.__deferredInstallPrompt = e;
+    });
+
+    /* Initial Boot */
+    setupPwaManifest();
+    renderRotatingNote();
+    syncHistoryState('welcome', null, true);
+  </script>
+</body>
+</html>
